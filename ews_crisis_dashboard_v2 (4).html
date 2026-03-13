@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EWS — Middle East Crisis Monitoring Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Barlow:wght@300;400;500;600&display=swap');
+
+:root {
+  /* EWS Light Theme — Clean Business Intelligence */
+  --bg-root:      #f0f4f1;
+  --bg-panel:     #ffffff;
+  --bg-card:      #f7faf8;
+  --bg-card2:     #f2f7f4;
+  --bg-input:     #edf3ef;
+
+  --border:       #ccddd4;
+  --border-hi:    #a8ccb8;
+  --border-glow:  #5aaa78;
+
+  --green-brand:  #2e8b52;   /* EWS signature */
+  --green-bright: #1a7a42;
+  --green-dim:    #dff2e8;
+  --green-text:   #1a5c35;
+
+  --amber:        #d48000;
+  --amber-dim:    #fff3d6;
+  --amber-text:   #7a4a00;
+
+  --red:          #d93636;
+  --red-dim:      #fde8e8;
+  --red-text:     #8b1a1a;
+
+  --orange:       #c05500;
+  --orange-dim:   #feeee0;
+
+  --text-primary:  #1a2e22;
+  --text-secondary:#4a7060;
+  --text-dim:      #8aaa98;
+  --text-mono:     #3a6050;
+
+  --grid-line:     rgba(80, 150, 100, 0.10);
+  --glow-green:    rgba(46, 139, 82, 0.10);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Barlow', sans-serif;
+  font-weight: 400;
+  background: var(--bg-root);
+  color: var(--text-primary);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 15% 0%,   rgba(46,139,82,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 100%,  rgba(46,139,82,0.05) 0%, transparent 70%),
+    repeating-linear-gradient(0deg,   transparent, transparent 47px, var(--grid-line) 48px),
+    repeating-linear-gradient(90deg,  transparent, transparent 47px, var(--grid-line) 48px);
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background: var(--bg-root); }
+::-webkit-scrollbar-thumb { background: var(--border-hi) !important; }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius:3px; }
+
+/* ─── HEADER ─── */
+.hdr {
+  position: sticky; top:0; z-index:200;
+  background: linear-gradient(180deg, #ffffff 0%, #f5faf7 100%);
+  border-bottom: 1px solid var(--border-hi);
+  padding: 0 24px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 20px rgba(46,139,82,0.10), 0 1px 0 var(--border-glow) inset;
+}
+.hdr-left { display:flex; align-items:center; gap:16px; }
+.hdr-logo {
+  width:44px; height:44px;
+  border: 2px solid var(--green-brand);
+  border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:13px; font-weight:500; letter-spacing:-0.5px;
+  color: var(--green-brand);
+  box-shadow: 0 0 14px rgba(46,139,82,0.25), inset 0 0 10px rgba(46,139,82,0.06);
+  animation: logoGlow 4s ease-in-out infinite;
+}
+@keyframes logoGlow {
+  0%,100% { box-shadow: 0 0 14px rgba(46,139,82,0.25), inset 0 0 10px rgba(46,139,82,0.06); }
+  50%      { box-shadow: 0 0 26px rgba(46,139,82,0.45), inset 0 0 14px rgba(46,139,82,0.10); }
+}
+.hdr-title h1 {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:20px; font-weight:700; letter-spacing:2.5px;
+  text-transform:uppercase; color:var(--text-primary); line-height:1;
+}
+.hdr-title p {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9.5px; color:var(--text-secondary);
+  letter-spacing:1.5px; margin-top:3px;
+}
+.hdr-right { display:flex; align-items:center; gap:14px; }
+.status-pill {
+  display:flex; align-items:center; gap:7px;
+  padding: 5px 13px;
+  border: 1px solid var(--amber);
+  border-radius:3px;
+  background: rgba(255,171,0,0.05);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px; font-weight:500; letter-spacing:2px;
+  color: var(--amber);
+}
+.blink { width:6px; height:6px; border-radius:50%; background:var(--amber); animation:blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.1;} }
+.hdr-ts {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px; color:var(--text-dim); letter-spacing:.5px;
+}
+
+/* ─── LAYOUT ─── */
+.dash { padding: 18px 24px 24px; display:flex; flex-direction:column; gap:16px; }
+.row  { display:flex; gap:16px; align-items:stretch; }
+
+/* ─── PANEL ─── */
+.pnl {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius:8px;
+  padding: 16px 18px;
+  position:relative; overflow:hidden;
+  animation: fadeUp .5s ease both;
+  box-shadow: 0 2px 12px rgba(46,139,82,0.06);
+}
+.pnl::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent 0%, var(--green-brand) 50%, transparent 100%);
+  opacity:.5;
+}
+.pnl-hd {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9.5px; font-weight:500;
+  letter-spacing:2.5px; text-transform:uppercase;
+  color: var(--text-secondary);
+  margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.pnl-hd::after {
+  content:''; flex:1; height:1px;
+  background: linear-gradient(90deg, var(--border-hi), transparent);
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ─── GLOBAL CRISIS SCORE ─── */
+.score-wrap {
+  display:flex; flex-direction:column; align-items:center;
+  padding: 4px 0 2px;
+}
+.score-sublabel {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; color:var(--text-dim);
+  letter-spacing:1.5px; margin-bottom:10px;
+}
+.score-num {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:66px; font-weight:800;
+  color: var(--amber); line-height:1;
+  margin-top:-12px;
+  text-shadow: 0 0 40px rgba(255,171,0,0.35);
+  transition: color .5s;
+}
+.score-status {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px; font-weight:700;
+  letter-spacing:3px; color:var(--amber);
+  text-transform:uppercase; margin-top:4px;
+  transition: color .5s;
+}
+.score-note {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; color:var(--text-dim);
+  text-align:center; margin-top:6px;
+  letter-spacing:.5px; line-height:1.6;
+}
+.score-bands {
+  display:flex; gap:3px; width:100%; margin-top:12px;
+}
+.band { flex:1; height:4px; border-radius:2px; }
+.band-labels {
+  display:flex; justify-content:space-between;
+  width:100%; margin-top:5px;
+}
+.band-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:7.5px; color:var(--text-dim);
+}
+
+/* ─── KPI CARDS ─── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius:7px;
+  padding: 14px 16px;
+  position:relative; overflow:hidden;
+  transition: border-color .25s, background .25s;
+  cursor:default;
+}
+.kpi:hover { border-color:var(--border-glow); background:var(--bg-card2); }
+.kpi-bar { position:absolute; bottom:0; left:0; right:0; height:3px; }
+.kpi-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; letter-spacing:1.5px;
+  color:var(--text-dim); margin-bottom:8px;
+  text-transform:uppercase;
+}
+.kpi-val {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:34px; font-weight:800; line-height:1;
+}
+.kpi-sub { font-size:10px; color:var(--text-secondary); margin-top:6px; }
+.kpi-delta { font-size:11px; margin-left:4px; }
+.c-red    { color:var(--red); }
+.c-amber  { color:var(--amber); }
+.c-green  { color:var(--green-bright); }
+.c-orange { color:var(--orange); }
+.bg-red   { background:var(--red); }
+.bg-amber { background:var(--amber); }
+.bg-green { background:var(--green-bright); }
+.bg-orange{ background:var(--orange); }
+
+/* ─── GAUGES ─── */
+.gauges-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.gauge-card {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px 12px 12px;
+  display:flex; flex-direction:column; align-items:center;
+  transition: border-color .25s, box-shadow .25s;
+  box-shadow: 0 1px 6px rgba(46,139,82,0.05);
+}
+.gauge-card:hover { border-color:var(--border-glow); box-shadow: 0 3px 16px rgba(46,139,82,0.12); }
+.gauge-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; letter-spacing:1.5px;
+  color:var(--text-secondary); text-align:center;
+  margin-bottom:10px; text-transform:uppercase;
+  line-height:1.5;
+}
+.gauge-val {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:34px; font-weight:800;
+  line-height:1; margin-top:-6px;
+}
+.gauge-unit {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; color:var(--text-dim);
+  letter-spacing:1px; margin-top:3px;
+}
+.gbar-bg  { width:100%; height:5px; background:rgba(0,0,0,0.08); border-radius:3px; margin-top:10px; overflow:hidden; }
+.gbar-fg  { height:100%; border-radius:3px; transition: width 1.2s ease; }
+
+/* ─── SITUATION STRIP ─── */
+.sit-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.sit {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:12px 14px;
+  display:flex; align-items:center; gap:12px;
+  transition:border-color .25s;
+}
+.sit:hover { border-color:var(--border-glow); box-shadow: 0 2px 10px rgba(46,139,82,0.08); }
+.sit-ico { font-size:22px; flex-shrink:0; }
+.sit-txt h4 { font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:600; }
+.sit-txt p  { font-size:10px; color:var(--text-secondary); margin-top:2px; }
+.badge {
+  margin-left:auto; flex-shrink:0;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; padding:3px 8px; border-radius:3px;
+  font-weight:500; letter-spacing:1px;
+}
+.badge-red    { color:var(--red);    background:var(--red-dim);   border:1px solid rgba(255,68,68,.3); }
+.badge-amber  { color:var(--amber);  background:var(--amber-dim); border:1px solid rgba(255,171,0,.3); }
+.badge-green  { color:var(--green-bright); background:var(--green-dim); border:1px solid rgba(0,230,118,.3); }
+
+/* ─── HEAT MAP ─── */
+.tbl { width:100%; border-collapse:collapse; font-size:12px; }
+.tbl th {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; letter-spacing:1.5px;
+  color:var(--text-dim); padding:6px 10px;
+  border-bottom:1px solid var(--border);
+  text-align:left; font-weight:400;
+  text-transform:uppercase; white-space:nowrap;
+}
+.tbl td {
+  padding:7px 10px;
+  border-bottom:1px solid rgba(27,53,32,.5);
+  vertical-align:middle;
+}
+.tbl tr:hover td { background: rgba(46,139,82,0.04); }
+.cn { font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:600; color:var(--text-primary); }
+.cr { font-family:'IBM Plex Mono',monospace; font-size:8px; color:var(--text-dim); }
+.chip {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:2px 8px; border-radius:3px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px; font-weight:600; letter-spacing:1px;
+  cursor:pointer; user-select:none; white-space:nowrap;
+  transition: opacity .15s, transform .1s;
+}
+.chip:active { transform:scale(.96); }
+.chip.g { background:var(--green-dim); color:var(--green-bright); border:1px solid rgba(0,230,118,.3); }
+.chip.y { background:var(--amber-dim); color:var(--amber);        border:1px solid rgba(255,171,0,.3); }
+.chip.r { background:var(--red-dim);   color:var(--red);          border:1px solid rgba(255,68,68,.3); }
+.chip-dot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.chip.g .chip-dot { background:var(--green-bright); }
+.chip.y .chip-dot { background:var(--amber); }
+.chip.r .chip-dot { background:var(--red); }
+.transit-val {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px; color:var(--text-secondary);
+}
+
+/* ─── ROUTE TRACKER ─── */
+.route {
+  background:var(--bg-card2);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:12px 14px;
+  margin-bottom:11px;
+  transition:border-color .25s;
+}
+.route:last-child { margin-bottom:0; }
+.route:hover { border-color:var(--border-glow); }
+.route-hd {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:7px;
+}
+.route-name { font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:600; }
+.route-bar { height:4px; background:rgba(0,0,0,0.08); border-radius:2px; margin-bottom:6px; overflow:hidden; }
+.route-fill { height:100%; border-radius:2px; }
+.route-detail { font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--text-dim); }
+
+/* ─── WATCHPOINTS ─── */
+.wp {
+  display:flex; gap:12px;
+  padding:11px 0;
+  border-bottom:1px solid rgba(27,53,32,.5);
+}
+.wp:last-of-type { border-bottom:none; }
+.wp-num {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:32px; font-weight:800;
+  color:var(--border-hi); line-height:1;
+  flex-shrink:0; width:28px;
+}
+.wp-body h4 {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:15px; font-weight:700;
+  color:var(--text-primary);
+}
+.wp-body p { font-size:11px; color:var(--text-secondary); margin-top:2px; line-height:1.5; }
+.esc-tag {
+  display:inline-block;
+  padding:1px 7px;
+  border:1px solid rgba(255,68,68,.35);
+  border-radius:2px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; color:var(--red);
+  margin-top:5px; letter-spacing:.5px;
+}
+
+/* ─── IMPACT EDITOR ─── */
+.impact-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
+.imp-total {
+  background:var(--bg-card);
+  border:1px solid var(--border-glow);
+  border-radius:7px;
+  padding:14px 16px;
+  text-align:center;
+  position:relative;
+}
+.imp-total::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  border-radius:7px 7px 0 0;
+}
+.imp-total-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8px; letter-spacing:1.5px;
+  color:var(--text-dim); text-transform:uppercase; margin-bottom:7px;
+}
+.imp-total-val {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:32px; font-weight:800; line-height:1;
+}
+.imp-total-sub { font-size:10px; color:var(--text-secondary); margin-top:5px; }
+.impact-table-wrap { overflow-x:auto; }
+.imp-tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
+.imp-tbl th {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8px; letter-spacing:1.5px;
+  color:var(--text-dim); padding:5px 8px;
+  border-bottom:1px solid var(--border);
+  text-align:left; font-weight:400;
+  text-transform:uppercase; white-space:nowrap;
+}
+.imp-tbl td {
+  padding:5px 8px;
+  border-bottom:1px solid rgba(27,53,32,.35);
+}
+.imp-tbl tr:last-child.totals-row td {
+  border-top: 1px solid var(--border-glow);
+  border-bottom:none;
+  background: rgba(46,139,82,0.06);
+  font-weight:700;
+}
+.imp-tbl tr:hover:not(.totals-row) td { background:rgba(46,139,82,0.03); }
+.editable {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius:4px;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  padding: 3px 7px;
+  width: 90px;
+  text-align: right;
+  outline:none;
+  transition: border-color .2s, background .2s;
+}
+.editable:focus { border-color:var(--green-brand); background:rgba(58,158,95,0.07); }
+.editable:hover { border-color:var(--border-hi); }
+.totals-row td { font-family:'Barlow Condensed',sans-serif; font-size:14px; font-weight:700; }
+.totals-row .country-cell { color:var(--green-brand); letter-spacing:1px; text-transform:uppercase; }
+.impact-note {
+  margin-top:10px;
+  padding:8px 12px;
+  background:rgba(58,158,95,0.05);
+  border:1px solid rgba(58,158,95,0.15);
+  border-radius:5px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9.5px; color:var(--text-secondary);
+}
+
+/* ─── COO BOX ─── */
+.coo-box {
+  margin-top:14px;
+  padding:11px 14px;
+  background:rgba(58,158,95,0.04);
+  border:1px solid rgba(58,158,95,0.18);
+  border-radius:6px;
+}
+.coo-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; color:var(--green-brand);
+  letter-spacing:1.5px; text-transform:uppercase;
+  margin-bottom:5px;
+}
+.coo-txt {
+  font-size:11px; color:var(--text-secondary);
+  font-style:italic; line-height:1.6;
+}
+
+/* ─── FOOTER ─── */
+.ftr {
+  padding:10px 24px;
+  border-top:1px solid var(--border);
+  background: #f5faf7;
+  display:flex; align-items:center; justify-content:space-between;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; color:var(--text-dim); letter-spacing:.8px;
+}
+.ftr-r { display:flex; gap:20px; }
+
+/* ─── HINT TEXT ─── */
+.hint {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; color:var(--text-dim);
+  letter-spacing:1px; margin-bottom:7px;
+  text-align:right;
+}
+
+/* ─── SAVE STATUS ─── */
+.save-bar {
+  display:inline-flex; align-items:center; gap:8px;
+  padding: 5px 12px;
+  background: rgba(46,139,82,0.07);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9.5px; letter-spacing:.8px;
+  color:var(--text-secondary);
+  transition: background .4s, border-color .4s, color .4s;
+}
+.save-bar.saving  { background:rgba(212,128,0,0.09); border-color:var(--amber); color:var(--amber); }
+.save-bar.saved   { background:rgba(46,139,82,0.11); border-color:var(--green-brand); color:var(--green-brand); }
+.save-bar.unsaved { background:rgba(217,54,54,0.08); border-color:var(--red); color:var(--red); }
+.save-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; transition:background .4s; }
+.save-bar.saving  .save-dot { background:var(--amber);       animation:blink 0.7s infinite; }
+.save-bar.saved   .save-dot { background:var(--green-brand); animation:none; }
+.save-bar.unsaved .save-dot { background:var(--red);         animation:blink 1.1s infinite; }
+
+.ctrl-btn {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; letter-spacing:1px;
+  padding: 4px 12px; border-radius:4px;
+  border: 1px solid var(--border-hi);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor:pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.ctrl-btn:hover          { border-color:var(--green-brand); color:var(--green-brand); background:var(--green-dim); }
+.ctrl-btn.danger:hover   { border-color:var(--red);         color:var(--red);         background:var(--red-dim); }
+.ctrl-btn.export:hover   { border-color:var(--amber);       color:var(--amber);       background:var(--amber-dim); }
+
+.save-controls {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin-bottom:12px;
+  padding: 9px 14px;
+  background: var(--bg-card2);
+  border: 1px solid var(--border);
+  border-radius:7px;
+}
+.save-controls-lbl {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; color:var(--text-dim);
+  letter-spacing:1.5px; text-transform:uppercase; margin-right:2px;
+}
+.last-saved {
+  margin-left:auto;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:8.5px; color:var(--text-dim); letter-spacing:.5px;
+}
+.week-sel {
+  background:var(--bg-input); border:1px solid var(--border-hi);
+  border-radius:4px; color:var(--text-primary);
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  padding:3px 8px; outline:none; cursor:pointer;
+}
+.week-sel:focus { border-color:var(--green-brand); }
+@keyframes flashSaved {
+  0%   { background:rgba(46,139,82,0.18); }
+  100% { background:transparent; }
+}
+.flash-saved td { animation: flashSaved .7s ease; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo" style="border:none;background:transparent;box-shadow:none;animation:none;padding:2px;">
+      <img src="https://www.eastwestseed.com/wp-content/uploads/2024/06/logo.png" alt="East-West Seed" style="height:40px;width:auto;object-fit:contain;">
+    </div>
+    <div class="hdr-title">
+      <h1>Middle East Crisis — Global Monitoring Dashboard</h1>
+      <p>EAST WEST SEED · LOGISTICS DISRUPTION & SUPPLY CHAIN IMPACT TRACKER</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="status-pill"><div class="blink"></div>MONITORING · WEEK 11 / 2026</div>
+    <div class="save-bar saved" id="global-save-bar">
+      <div class="save-dot"></div>
+      <span id="global-save-txt">ALL DATA SAVED</span>
+    </div>
+    <div class="hdr-ts" id="ts">—</div>
+  </div>
+</header>
+
+<div class="dash">
+
+  <!-- ═══ ROW 1: SCORE + KPIs ═══ -->
+  <div class="row">
+
+    <!-- GLOBAL CRISIS SCORE -->
+    <div class="pnl" style="flex:0 0 268px;">
+      <div class="pnl-hd">Global Crisis Score</div>
+      <div class="score-wrap">
+        <div class="score-sublabel">COMPOSITE RISK INDEX · 0 – 100</div>
+        <svg viewBox="0 0 220 135" width="220" height="135">
+          <defs>
+            <linearGradient id="arcG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#00e676"/>
+              <stop offset="38%"  stop-color="#ffab00"/>
+              <stop offset="72%"  stop-color="#ff6d00"/>
+              <stop offset="100%" stop-color="#ff4444"/>
+            </linearGradient>
+          </defs>
+          <!-- bg arc -->
+          <path d="M20 118 A90 90 0 0 1 200 118" stroke="rgba(0,0,0,0.08)" stroke-width="14" fill="none" stroke-linecap="round"/>
+          <!-- colored arc — dasharray≈283, score 42 → offset = 283*(1-42/100)=164 -->
+          <path id="main-arc" d="M20 118 A90 90 0 0 1 200 118"
+            stroke="url(#arcG)" stroke-width="14" fill="none" stroke-linecap="round"
+            stroke-dasharray="283" stroke-dashoffset="283" style="transition:stroke-dashoffset 1.6s ease;"/>
+          <!-- zone ticks -->
+          <g stroke="rgba(90,144,104,0.35)" stroke-width="1">
+            <line x1="110" y1="29" x2="110" y2="18"/><!-- top 50 -->
+            <line x1="47"  y1="56" x2="40"  y2="50"/><!-- 25 -->
+            <line x1="173" y1="56" x2="180" y2="50"/><!-- 75 -->
+          </g>
+          <!-- needle -->
+          <g id="needle" style="transition:transform 1.6s ease; transform-origin:110px 118px; transform:rotate(-90deg);">
+            <line x1="110" y1="118" x2="110" y2="42" stroke="var(--text-primary)" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
+            <circle cx="110" cy="118" r="5" fill="var(--text-primary)" opacity=".8"/>
+            <circle cx="110" cy="118" r="2" fill="var(--bg-panel)"/>
+          </g>
+          <!-- zone labels -->
+          <text x="14"  y="134" font-size="8" fill="rgba(0,230,118,.7)"  font-family="IBM Plex Mono,monospace">LOW</text>
+          <text x="93"  y="18"  font-size="8" fill="rgba(255,171,0,.7)"   font-family="IBM Plex Mono,monospace">MOD</text>
+          <text x="167" y="134" font-size="8" fill="rgba(255,68,68,.7)"   font-family="IBM Plex Mono,monospace">CRIT</text>
+        </svg>
+        <div class="score-num" id="score-num">42</div>
+        <div class="score-status" id="score-status">⚡ Monitoring</div>
+        <div class="score-note">Aggregated from 16 entity reports<br>Escalate to Managing Board if &gt; 65</div>
+        <div class="score-bands">
+          <div class="band" style="background:var(--green-bright);opacity:.7;"></div>
+          <div class="band" style="background:var(--amber);"></div>
+          <div class="band" style="background:var(--orange);"></div>
+          <div class="band" style="background:var(--red);"></div>
+        </div>
+        <div class="band-labels">
+          <span class="band-lbl">0–25<br>STABLE</span>
+          <span class="band-lbl">26–50<br>WATCH</span>
+          <span class="band-lbl">51–75<br>AT RISK</span>
+          <span class="band-lbl">76+<br>CRITICAL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: KPIs + Situation Strip -->
+    <div style="flex:1;display:flex;flex-direction:column;gap:12px;">
+
+      <!-- KPIs — these pull from the editable impact table -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-bar bg-red"></div>
+          <div class="kpi-lbl">Shipments at Risk</div>
+          <div class="kpi-val c-red" id="kpi-transit">$462K</div>
+          <div class="kpi-sub">Currently in transit <span class="kpi-delta">⚠</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-bar bg-red"></div>
+          <div class="kpi-lbl">Revenue Exposure</div>
+          <div class="kpi-val c-red" id="kpi-revenue">$1.6M</div>
+          <div class="kpi-sub">Remaining FY at risk <span class="kpi-delta c-red">↑</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-bar bg-amber"></div>
+          <div class="kpi-lbl">Fuel Cost Increase</div>
+          <div class="kpi-val c-amber" id="kpi-fuel">+14%</div>
+          <div class="kpi-sub">vs. pre-crisis baseline <span class="kpi-delta c-amber">↑</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-bar bg-amber"></div>
+          <div class="kpi-lbl">War Risk Surcharge</div>
+          <div class="kpi-val c-amber" style="font-size:26px;">$1,800</div>
+          <div class="kpi-sub">Per container — emergency <span class="kpi-delta c-amber">↑</span></div>
+        </div>
+      </div>
+
+      <!-- SITUATION INDICATORS STRIP -->
+      <div class="sit-strip">
+        <div class="sit">
+          <div class="sit-ico">🚢</div>
+          <div class="sit-txt">
+            <h4>Suez / Hormuz</h4>
+            <p>Carriers pausing & rerouting via Cape</p>
+          </div>
+          <div class="badge badge-red">DISRUPTED</div>
+        </div>
+        <div class="sit">
+          <div class="sit-ico">✈️</div>
+          <div class="sit-txt">
+            <h4>Air Cargo</h4>
+            <p>15+ airlines suspended over region</p>
+          </div>
+          <div class="badge badge-red">CONSTRAINED</div>
+        </div>
+        <div class="sit">
+          <div class="sit-ico">⛽</div>
+          <div class="sit-txt">
+            <h4>Fertilizer Prices</h4>
+            <p>Energy-linked input costs rising</p>
+          </div>
+          <div class="badge badge-amber">RISING</div>
+        </div>
+        <div class="sit">
+          <div class="sit-ico">🌱</div>
+          <div class="sit-txt">
+            <h4>Farmer Demand</h4>
+            <p>Cautious planting decisions — some mkts</p>
+          </div>
+          <div class="badge badge-amber">WATCH</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ ROW 2: 4 GAUGES ═══ -->
+  <div class="gauges-row">
+    <div class="gauge-card">
+      <div class="gauge-lbl">Supply Disruption<br>Index</div>
+      <svg viewBox="0 0 120 68" width="120" height="68">
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="rgba(0,0,0,.08)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="#d93636" stroke-width="10" fill="none" stroke-linecap="round"
+          stroke-dasharray="173" stroke-dashoffset="55"/>
+        <g style="transform-origin:60px 63px;transform:rotate(-67deg);">
+          <line x1="60" y1="63" x2="60" y2="18" stroke="var(--text-primary)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+          <circle cx="60" cy="63" r="4" fill="var(--text-primary)" opacity=".75"/>
+        </g>
+      </svg>
+      <div class="gauge-val c-red">68</div>
+      <div class="gauge-unit">/ 100 · HIGH</div>
+      <div class="gbar-bg"><div class="gbar-fg" style="width:68%;background:var(--red);"></div></div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-lbl">Freight Cost<br>Pressure</div>
+      <svg viewBox="0 0 120 68" width="120" height="68">
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="rgba(0,0,0,.08)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="#c05500" stroke-width="10" fill="none" stroke-linecap="round"
+          stroke-dasharray="173" stroke-dashoffset="70"/>
+        <g style="transform-origin:60px 63px;transform:rotate(-59deg);">
+          <line x1="60" y1="63" x2="60" y2="18" stroke="var(--text-primary)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+          <circle cx="60" cy="63" r="4" fill="var(--text-primary)" opacity=".75"/>
+        </g>
+      </svg>
+      <div class="gauge-val c-orange">59</div>
+      <div class="gauge-unit">/ 100 · ELEVATED</div>
+      <div class="gbar-bg"><div class="gbar-fg" style="width:59%;background:var(--orange);"></div></div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-lbl">Fertilizer / Input<br>Cost Index</div>
+      <svg viewBox="0 0 120 68" width="120" height="68">
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="rgba(0,0,0,.08)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="#d48000" stroke-width="10" fill="none" stroke-linecap="round"
+          stroke-dasharray="173" stroke-dashoffset="95"/>
+        <g style="transform-origin:60px 63px;transform:rotate(-44deg);">
+          <line x1="60" y1="63" x2="60" y2="18" stroke="var(--text-primary)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+          <circle cx="60" cy="63" r="4" fill="var(--text-primary)" opacity=".75"/>
+        </g>
+      </svg>
+      <div class="gauge-val c-amber">45</div>
+      <div class="gauge-unit">/ 100 · MODERATE</div>
+      <div class="gbar-bg"><div class="gbar-fg" style="width:45%;background:var(--amber);"></div></div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-lbl">Farmer Demand<br>Signal</div>
+      <svg viewBox="0 0 120 68" width="120" height="68">
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="rgba(0,0,0,.08)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M10 63 A55 55 0 0 1 110 63" stroke="#d48000" stroke-width="10" fill="none" stroke-linecap="round"
+          stroke-dasharray="173" stroke-dashoffset="120"/>
+        <g style="transform-origin:60px 63px;transform:rotate(-28deg);">
+          <line x1="60" y1="63" x2="60" y2="18" stroke="var(--text-primary)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+          <circle cx="60" cy="63" r="4" fill="var(--text-primary)" opacity=".75"/>
+        </g>
+      </svg>
+      <div class="gauge-val c-amber">31</div>
+      <div class="gauge-unit">/ 100 · CAUTIOUS</div>
+      <div class="gbar-bg"><div class="gbar-fg" style="width:31%;background:var(--amber);"></div></div>
+    </div>
+  </div>
+
+  <!-- ═══ ROW 3: HEAT MAP + ROUTE TRACKER + WATCHPOINTS ═══ -->
+  <div class="row">
+
+    <!-- COUNTRY HEAT MAP -->
+    <div class="pnl" style="flex:1;">
+      <div class="pnl-hd">Country Risk Heat Map</div>
+      <div class="hint">▶ CLICK ANY STATUS CHIP TO UPDATE · Country teams update weekly · Score auto-recalculates</div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Supply / Delivery</th>
+            <th>Freight Cost</th>
+            <th>Fertilizer Cost</th>
+            <th>Farmer Demand</th>
+            <th>Overall</th>
+            <th>Transit Impact</th>
+          </tr>
+        </thead>
+        <tbody id="heat-body"></tbody>
+      </table>
+    </div>
+
+    <!-- ROUTE RISK TRACKER -->
+    <div class="pnl" style="flex:0 0 256px;">
+      <div class="pnl-hd">Logistics Route Risk</div>
+      <div class="route">
+        <div class="route-hd">
+          <div class="route-name">🚢 Suez Canal</div>
+          <span class="badge badge-red">DISRUPTED</span>
+        </div>
+        <div class="route-bar"><div class="route-fill" style="width:85%;background:var(--red);height:4px;border-radius:2px;"></div></div>
+        <div class="route-detail">Risk 85/100 · Rerouting → Cape +14 days</div>
+      </div>
+      <div class="route">
+        <div class="route-hd">
+          <div class="route-name">🛢 Strait of Hormuz</div>
+          <span class="badge badge-red">CLOSED</span>
+        </div>
+        <div class="route-bar"><div class="route-fill" style="width:95%;background:var(--red);height:4px;border-radius:2px;"></div></div>
+        <div class="route-detail">Risk 95/100 · Gulf routes stalled</div>
+      </div>
+      <div class="route">
+        <div class="route-hd">
+          <div class="route-name">✈️ Air Cargo (ME)</div>
+          <span class="badge badge-red">CONSTRAINED</span>
+        </div>
+        <div class="route-bar"><div class="route-fill" style="width:75%;background:var(--orange);height:4px;border-radius:2px;"></div></div>
+        <div class="route-detail">Risk 75/100 · Capacity −60%</div>
+      </div>
+      <div class="route">
+        <div class="route-hd">
+          <div class="route-name">🏭 NL Hub · Rotterdam</div>
+          <span class="badge badge-green">STABLE</span>
+        </div>
+        <div class="route-bar"><div class="route-fill" style="width:15%;background:var(--green-bright);height:4px;border-radius:2px;"></div></div>
+        <div class="route-detail">Risk 15/100 · Normal · Priority routing active</div>
+      </div>
+      <div class="route">
+        <div class="route-hd">
+          <div class="route-name">📦 Asia – SE Asia</div>
+          <span class="badge badge-amber">WATCH</span>
+        </div>
+        <div class="route-bar"><div class="route-fill" style="width:35%;background:var(--amber);height:4px;border-radius:2px;"></div></div>
+        <div class="route-detail">Risk 35/100 · Indirect fuel cost impact</div>
+      </div>
+    </div>
+
+    <!-- WATCHPOINTS -->
+    <div class="pnl" style="flex:0 0 272px;">
+      <div class="pnl-hd">Management Watchpoints</div>
+      <div class="wp">
+        <div class="wp-num">01</div>
+        <div class="wp-body">
+          <h4>Seasonal Delivery Windows</h4>
+          <p>Delay risk beyond planting cycle — $1.6M revenue exposure if disruption persists</p>
+          <span class="esc-tag">ESCALATE: delays &gt; 4 weeks</span>
+        </div>
+      </div>
+      <div class="wp">
+        <div class="wp-num">02</div>
+        <div class="wp-body">
+          <h4>Airfreight Capacity</h4>
+          <p>Constrained air cargo limits expedited shipping for priority BVCs — now on watch list</p>
+          <span class="esc-tag">ESCALATE: capacity &lt; 30%</span>
+        </div>
+      </div>
+      <div class="wp">
+        <div class="wp-num">03</div>
+        <div class="wp-body">
+          <h4>Fertilizer → Demand Impact</h4>
+          <p>Rising input costs creating farmer hesitancy in Egypt, Turkey, Pakistan</p>
+          <span class="esc-tag">ESCALATE: demand drop &gt; 20%</span>
+        </div>
+      </div>
+      <div class="wp">
+        <div class="wp-num">04</div>
+        <div class="wp-body">
+          <h4>Margin Compression</h4>
+          <p>War risk surcharge + fuel +14% beginning to pressure gross margins</p>
+          <span class="esc-tag">ESCALATE: margin impact &gt; 5%</span>
+        </div>
+      </div>
+      <div class="wp">
+        <div class="wp-num">05</div>
+        <div class="wp-body">
+          <h4>Syria Shipment ($350K)</h4>
+          <p>EXW terms — customer bears logistics risk but relationship / reorder risk remains</p>
+          <span class="esc-tag">MONITOR WEEKLY</span>
+        </div>
+      </div>
+      <div class="coo-box">
+        <div class="coo-lbl">COO Assessment</div>
+        <div class="coo-txt">Situation operationally manageable. Primary risk is logistics delay and freight cost pressure — not structural supply disruption. Escalate to MD if crisis score exceeds 65.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ BUSINESS IMPACT SNAPSHOT — EDITABLE ═══ -->
+  <div class="pnl">
+    <div class="pnl-hd">Business Impact Snapshot — Country-Level Input &amp; Group Consolidation</div>
+    <div class="save-controls">
+      <span class="save-controls-lbl">Data Controls:</span>
+      <div class="save-bar saved" id="impact-save-bar" style="font-size:9px;padding:4px 10px;">
+        <div class="save-dot"></div>
+        <span id="impact-save-txt">SAVED</span>
+      </div>
+      <select class="week-sel" id="week-sel" onchange="onWeekChange(this.value)">
+        <option value="W11-2026">Week 11 / 2026</option>
+        <option value="W12-2026">Week 12 / 2026</option>
+        <option value="W13-2026">Week 13 / 2026</option>
+        <option value="W14-2026">Week 14 / 2026</option>
+        <option value="W15-2026">Week 15 / 2026</option>
+        <option value="W16-2026">Week 16 / 2026</option>
+        <option value="W17-2026">Week 17 / 2026</option>
+        <option value="W18-2026">Week 18 / 2026</option>
+      </select>
+      <button class="ctrl-btn" onclick="forceSave()">💾 Save Now</button>
+      <button class="ctrl-btn export" onclick="exportJSON()">⬇ Export JSON</button>
+      <button class="ctrl-btn export" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="ctrl-btn danger" onclick="confirmReset()">↺ Reset to Defaults</button>
+      <span class="last-saved" id="last-saved-txt">Last saved: —</span>
+    </div>
+    <div class="hint">▶ EDIT ANY FIELD BELOW · Auto-saves to browser · Group totals recalculate automatically</div>
+
+    <!-- CONSOLIDATED TOTALS (top cards, auto-calculated) -->
+    <div class="impact-grid">
+      <div class="imp-total" style="border-color:var(--red);">
+        <div class="imp-total-lbl">Group — In Transit</div>
+        <div class="imp-total-val c-red" id="tot-transit">$462K</div>
+        <div class="imp-total-sub">Across all markets</div>
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--red);border-radius:7px 7px 0 0;"></div>
+      </div>
+      <div class="imp-total" style="border-color:var(--red);">
+        <div class="imp-total-lbl">Group — Revenue at Risk</div>
+        <div class="imp-total-val c-red" id="tot-revenue">$1,600K</div>
+        <div class="imp-total-sub">Remaining FY exposure</div>
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--red);border-radius:7px 7px 0 0;"></div>
+      </div>
+      <div class="imp-total" style="border-color:var(--amber);">
+        <div class="imp-total-lbl">Avg Freight Cost Δ</div>
+        <div class="imp-total-val c-amber" id="tot-freight">+18%</div>
+        <div class="imp-total-sub">Avg across reporting countries</div>
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--amber);border-radius:7px 7px 0 0;"></div>
+      </div>
+      <div class="imp-total" style="border-color:var(--amber);">
+        <div class="imp-total-lbl">Avg Fertilizer Cost Δ</div>
+        <div class="imp-total-val c-amber" id="tot-fert">+11%</div>
+        <div class="imp-total-sub">Avg across reporting countries</div>
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--amber);border-radius:7px 7px 0 0;"></div>
+      </div>
+      <div class="imp-total" style="border-color:var(--green-brand);">
+        <div class="imp-total-lbl">Countries Reporting</div>
+        <div class="imp-total-val c-green" id="tot-reporting">16 / 16</div>
+        <div class="imp-total-sub">Weekly update rate</div>
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--green-brand);border-radius:7px 7px 0 0;"></div>
+      </div>
+    </div>
+
+    <!-- EDITABLE COUNTRY TABLE -->
+    <div class="impact-table-wrap">
+      <table class="imp-tbl">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Shipments in Transit ($K)</th>
+            <th>Revenue at Risk ($K)</th>
+            <th>Freight Cost Δ (%)</th>
+            <th>Fertilizer Cost Δ (%)</th>
+            <th>Transit Delay</th>
+            <th>Week Comment</th>
+          </tr>
+        </thead>
+        <tbody id="impact-body"></tbody>
+        <tfoot>
+          <tr class="totals-row" id="totals-row">
+            <td class="country-cell">GROUP TOTAL / AVG</td>
+            <td id="f-transit">—</td>
+            <td id="f-revenue">—</td>
+            <td id="f-freight">—</td>
+            <td id="f-fert">—</td>
+            <td colspan="2" style="color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:10px;">
+              Auto-calculated · edit cells above to update
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="impact-note">
+      💾 <strong>Auto-Save Active:</strong> All changes save automatically to your browser's local storage.
+      Data persists across sessions. Use <em>Export JSON</em> to share your entity's data with HQ,
+      or <em>Export CSV</em> for spreadsheet consolidation.
+      Use <em>Reset to Defaults</em> only at the start of a new reporting cycle.
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="ftr">
+  <span>EAST WEST SEED · CONFIDENTIAL — MANAGING BOARD REVIEW</span>
+  <div class="ftr-r">
+    <span>ESCALATION THRESHOLD: SCORE &gt; 65</span>
+    <span>NEXT UPDATE: WEEK 12 / 2026</span>
+    <span id="ts2">—</span>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   EWS CRISIS DASHBOARD — PERSISTENCE ENGINE
+   Auto-saves: heat map chips + impact table edits → localStorage
+   Keys: ews_heatmap_v1, ews_impact_v1, ews_meta_v1
+   ══════════════════════════════════════════════════════════════ */
+
+const STORAGE_HEAT   = 'ews_heatmap_v1';
+const STORAGE_IMPACT = 'ews_impact_v1';
+const STORAGE_META   = 'ews_meta_v1';
+
+/* ─── TIMESTAMP ─── */
+function tick() {
+  const t = new Date().toUTCString().replace('GMT','UTC');
+  document.getElementById('ts').textContent  = t;
+  document.getElementById('ts2').textContent = t;
+}
+tick(); setInterval(tick, 1000);
+
+/* ─── DEFAULTS ─── */
+const DEFAULT_COUNTRIES = [
+  { n:'EWIN',             r:'India',          s:'g', f:'y', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWPH',             r:'Philippines',    s:'g', f:'g', fert:'g', d:'g', o:'g', transit:'Normal' },
+  { n:'EWTH',             r:'Thailand',       s:'g', f:'y', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWNL_ASIA',        r:'Asia Hub',       s:'g', f:'y', fert:'g', d:'g', o:'g', transit:'Normal' },
+  { n:'EWHMTD',           r:'ME / Trading',   s:'r', f:'r', fert:'r', d:'r', o:'r', transit:'+3–4W' },
+  { n:'EWMM',             r:'Myanmar',        s:'y', f:'y', fert:'y', d:'y', o:'y', transit:'+1W' },
+  { n:'EWMY',             r:'Malaysia',       s:'g', f:'y', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWCB',             r:'Cambodia',       s:'g', f:'g', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWBD',             r:'Bangladesh',     s:'y', f:'y', fert:'y', d:'g', o:'y', transit:'+1W' },
+  { n:'EWTZ',             r:'Tanzania',       s:'y', f:'y', fert:'y', d:'y', o:'y', transit:'+1–2W' },
+  { n:'EWNL_WEST AFRICA', r:'W. Africa Hub',  s:'y', f:'y', fert:'y', d:'y', o:'y', transit:'+1–2W' },
+  { n:'EWNL_EAST AFRICA', r:'E. Africa Hub',  s:'y', f:'y', fert:'r', d:'y', o:'y', transit:'+1–2W' },
+  { n:'EWGT',             r:'Guatemala',      s:'g', f:'g', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWNL_LATAM',       r:'LatAm Hub',      s:'g', f:'y', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWMX',             r:'Mexico',         s:'g', f:'g', fert:'y', d:'g', o:'g', transit:'Normal' },
+  { n:'EWBR',             r:'Brazil',         s:'g', f:'g', fert:'g', d:'g', o:'g', transit:'Normal' },
+];
+
+const DEFAULT_IMPACT = [
+  { n:'EWIN',             transit:0,   revenue:120, freight:10, fert:8,  delay:'Normal',  comment:'Stable — some freight cost increase' },
+  { n:'EWPH',             transit:0,   revenue:60,  freight:6,  fert:5,  delay:'Normal',  comment:'No disruption reported' },
+  { n:'EWTH',             transit:0,   revenue:50,  freight:12, fert:9,  delay:'Normal',  comment:'Fuel surcharge being tracked' },
+  { n:'EWNL_ASIA',        transit:0,   revenue:45,  freight:9,  fert:4,  delay:'Normal',  comment:'Hub stable — minor cost pressure' },
+  { n:'EWHMTD',           transit:462, revenue:700, freight:40, fert:22, delay:'+3–4W',   comment:'Primary exposure — ME disruption direct impact' },
+  { n:'EWMM',             transit:0,   revenue:45,  freight:14, fert:11, delay:'+1W',     comment:'Watch — border logistics sensitive' },
+  { n:'EWMY',             transit:0,   revenue:55,  freight:8,  fert:7,  delay:'Normal',  comment:'No disruption reported' },
+  { n:'EWCB',             transit:0,   revenue:35,  freight:7,  fert:6,  delay:'Normal',  comment:'No disruption reported' },
+  { n:'EWBD',             transit:0,   revenue:90,  freight:15, fert:10, delay:'+1W',     comment:'Monitoring — no immediate disruption' },
+  { n:'EWTZ',             transit:0,   revenue:60,  freight:18, fert:14, delay:'+1–2W',   comment:'Africa routes via Suez indirectly affected' },
+  { n:'EWNL_WEST AFRICA', transit:0,   revenue:80,  freight:20, fert:15, delay:'+1–2W',   comment:'Rerouting adds cost — tracking closely' },
+  { n:'EWNL_EAST AFRICA', transit:0,   revenue:75,  freight:22, fert:18, delay:'+1–2W',   comment:'Fertilizer costs rising — farmer impact watch' },
+  { n:'EWGT',             transit:0,   revenue:40,  freight:6,  fert:8,  delay:'Normal',  comment:'No disruption reported' },
+  { n:'EWNL_LATAM',       transit:0,   revenue:55,  freight:8,  fert:9,  delay:'Normal',  comment:'Monitoring fuel prices — stable for now' },
+  { n:'EWMX',             transit:0,   revenue:45,  freight:7,  fert:8,  delay:'Normal',  comment:'No disruption reported' },
+  { n:'EWBR',             transit:0,   revenue:40,  freight:6,  fert:6,  delay:'Normal',  comment:'No disruption reported' },
+];
+
+/* ─── WORKING STATE (loaded from storage or defaults) ─── */
+let countries  = JSON.parse(JSON.stringify(DEFAULT_COUNTRIES));
+let impactData = JSON.parse(JSON.stringify(DEFAULT_IMPACT));
+let meta = { week:'W11-2026', lastSaved: null, saveCount: 0 };
+
+/* ─── LOAD FROM STORAGE ─── */
+function loadFromStorage() {
+  try {
+    const h = localStorage.getItem(STORAGE_HEAT);
+    const d = localStorage.getItem(STORAGE_IMPACT);
+    const m = localStorage.getItem(STORAGE_META);
+    if (h) {
+      const parsed = JSON.parse(h);
+      // Merge saved values back onto defaults (preserves any new fields added later)
+      parsed.forEach((saved, i) => {
+        if (countries[i]) Object.assign(countries[i], saved);
+      });
+    }
+    if (d) {
+      const parsed = JSON.parse(d);
+      parsed.forEach((saved, i) => {
+        if (impactData[i]) Object.assign(impactData[i], saved);
+      });
+    }
+    if (m) {
+      Object.assign(meta, JSON.parse(m));
+    }
+    return true;
+  } catch(e) {
+    console.warn('EWS Dashboard: Could not load from localStorage', e);
+    return false;
+  }
+}
+
+/* ─── SAVE STATUS UI ─── */
+let saveTimer = null;
+let unsavedChanges = false;
+
+function setSaveStatus(state, msg) {
+  ['global-save-bar','impact-save-bar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'save-bar ' + state;
+  });
+  const gt = document.getElementById('global-save-txt');
+  const it = document.getElementById('impact-save-txt');
+  const msgs = { saving:'SAVING…', saved:'ALL DATA SAVED', unsaved:'UNSAVED CHANGES' };
+  const display = msg || msgs[state] || state;
+  if (gt) gt.textContent = display === 'ALL DATA SAVED' ? display : display.replace('ALL DATA SAVED','SAVED');
+  if (it) it.textContent = state === 'saved' ? 'SAVED' : (state === 'saving' ? 'SAVING…' : 'UNSAVED');
+}
+
+function updateLastSavedUI() {
+  const el = document.getElementById('last-saved-txt');
+  if (!el) return;
+  if (meta.lastSaved) {
+    const d = new Date(meta.lastSaved);
+    el.textContent = 'Last saved: ' + d.toLocaleString() + ' (save #' + meta.saveCount + ')';
+  } else {
+    el.textContent = 'Last saved: never';
+  }
+}
+
+/* ─── CORE SAVE (debounced) ─── */
+function scheduleSave() {
+  unsavedChanges = true;
+  setSaveStatus('unsaved');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(performSave, 800); // 800ms debounce
+}
+
+function performSave() {
+  setSaveStatus('saving');
+  try {
+    localStorage.setItem(STORAGE_HEAT,   JSON.stringify(countries));
+    localStorage.setItem(STORAGE_IMPACT, JSON.stringify(impactData));
+    meta.lastSaved = new Date().toISOString();
+    meta.saveCount = (meta.saveCount || 0) + 1;
+    localStorage.setItem(STORAGE_META, JSON.stringify(meta));
+    unsavedChanges = false;
+    setSaveStatus('saved');
+    updateLastSavedUI();
+  } catch(e) {
+    setSaveStatus('unsaved', 'SAVE FAILED');
+    console.error('EWS Dashboard: Save failed', e);
+  }
+}
+
+window.forceSave = function() {
+  clearTimeout(saveTimer);
+  performSave();
+  // Flash all rows
+  document.querySelectorAll('#impact-body tr').forEach(tr => {
+    tr.classList.add('flash-saved');
+    setTimeout(() => tr.classList.remove('flash-saved'), 700);
+  });
+};
+
+/* ─── WEEK CHANGE ─── */
+window.onWeekChange = function(val) {
+  meta.week = val;
+  scheduleSave();
+};
+
+/* ─── RESET ─── */
+window.confirmReset = function() {
+  if (!confirm('Reset ALL data to defaults?\n\nThis will clear all changes for this reporting cycle. This cannot be undone.')) return;
+  countries  = JSON.parse(JSON.stringify(DEFAULT_COUNTRIES));
+  impactData = JSON.parse(JSON.stringify(DEFAULT_IMPACT));
+  localStorage.removeItem(STORAGE_HEAT);
+  localStorage.removeItem(STORAGE_IMPACT);
+  meta.lastSaved = null; meta.saveCount = 0;
+  localStorage.removeItem(STORAGE_META);
+  renderHeat();
+  buildImpactTable();
+  recalcScore();
+  setSaveStatus('saved', 'RESET — DEFAULTS LOADED');
+  updateLastSavedUI();
+};
+
+/* ─── EXPORT JSON ─── */
+window.exportJSON = function() {
+  const payload = {
+    exported: new Date().toISOString(),
+    week: meta.week,
+    heatmap: countries,
+    impactData: impactData,
+    globalCrisisScore: +document.getElementById('score-num').textContent,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'EWS_Crisis_Dashboard_' + meta.week + '_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+};
+
+/* ─── EXPORT CSV ─── */
+window.exportCSV = function() {
+  const headers = ['Entity','Region','Transit($K)','Revenue_at_Risk($K)','Freight_Cost_Delta(%)','Fertilizer_Delta(%)','Transit_Delay','Comment','Supply_Status','Freight_Status','Fert_Status','Demand_Status','Overall_Status'];
+  const rows = impactData.map((r,i) => {
+    const c = countries[i];
+    return [
+      r.n, c ? c.r : '',
+      r.transit, r.revenue, r.freight, r.fert, r.delay,
+      '"' + (r.comment||'').replace(/"/g,'""') + '"',
+      c ? c.s : '', c ? c.f : '', c ? c.fert : '', c ? c.d : '', c ? c.o : ''
+    ].join(',');
+  });
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'EWS_Impact_' + meta.week + '_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+};
+
+/* ─── HEAT MAP ─── */
+const CYCLE = ['g','y','r'];
+const CHIP_LABELS = { g:'🟢 Stable', y:'🟡 Watch', r:'🔴 At Risk' };
+const CHIP_CLASS  = { g:'g', y:'y', r:'r' };
+
+function chip(val, row, col) {
+  return `<span class="chip ${CHIP_CLASS[val]}" onclick="cycleHeat(${row},'${col}')">
+    <span class="chip-dot"></span>${CHIP_LABELS[val]}
+  </span>`;
+}
+
+function renderHeat() {
+  document.getElementById('heat-body').innerHTML = countries.map((c,i) => `
+    <tr>
+      <td><div class="cn">${c.n}</div><div class="cr">${c.r}</div></td>
+      <td>${chip(c.s,    i,'s')}</td>
+      <td>${chip(c.f,    i,'f')}</td>
+      <td>${chip(c.fert, i,'fert')}</td>
+      <td>${chip(c.d,    i,'d')}</td>
+      <td>${chip(c.o,    i,'o')}</td>
+      <td class="transit-val">${c.transit}</td>
+    </tr>`).join('');
+}
+
+window.cycleHeat = function(i, col) {
+  countries[i][col] = CYCLE[(CYCLE.indexOf(countries[i][col]) + 1) % 3];
+  renderHeat();
+  recalcScore();
+  scheduleSave();
+};
+
+/* ─── CRISIS SCORE ─── */
+function recalcScore() {
+  const W = {r:3, y:2, g:1};
+  const sum = countries.reduce((a,c) => a + W[c.o], 0);
+  const score = Math.round(((sum - countries.length) / (countries.length * 2)) * 100);
+  const s = Math.min(100, Math.max(0, score));
+  document.getElementById('score-num').textContent = s;
+  const deg = (s / 100) * 180 - 90;
+  document.getElementById('needle').style.transform = `rotate(${deg}deg)`;
+  document.getElementById('main-arc').style.strokeDashoffset = 283 * (1 - s/100);
+  const el = document.getElementById('score-status');
+  const numEl = document.getElementById('score-num');
+  if (s < 26) {
+    el.textContent='✅ Stable';     el.style.color='var(--green-bright)'; numEl.style.color='var(--green-bright)';
+  } else if (s < 51) {
+    el.textContent='⚡ Monitoring'; el.style.color='var(--amber)';        numEl.style.color='var(--amber)';
+  } else if (s < 76) {
+    el.textContent='⚠️ At Risk';    el.style.color='var(--orange)';       numEl.style.color='var(--orange)';
+  } else {
+    el.textContent='🔴 Critical';   el.style.color='var(--red)';          numEl.style.color='var(--red)';
+  }
+}
+
+/* ─── IMPACT TABLE ─── */
+function buildImpactTable() {
+  const tbody = document.getElementById('impact-body');
+  tbody.innerHTML = impactData.map((r,i) => `
+    <tr id="imp-row-${i}">
+      <td><span style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;">${r.n}</span></td>
+      <td><input class="editable" type="number" data-row="${i}" data-col="transit"  value="${r.transit}"  oninput="updateImpact(this)"></td>
+      <td><input class="editable" type="number" data-row="${i}" data-col="revenue"  value="${r.revenue}"  oninput="updateImpact(this)"></td>
+      <td><input class="editable" type="number" data-row="${i}" data-col="freight"  value="${r.freight}"  oninput="updateImpact(this)"></td>
+      <td><input class="editable" type="number" data-row="${i}" data-col="fert"     value="${r.fert}"     oninput="updateImpact(this)"></td>
+      <td><input class="editable" type="text"   data-row="${i}" data-col="delay"    value="${r.delay}"    oninput="updateImpact(this)" style="width:80px;text-align:left;"></td>
+      <td><input class="editable" type="text"   data-row="${i}" data-col="comment"  value="${r.comment}"  oninput="updateImpact(this)" style="width:200px;text-align:left;"></td>
+    </tr>`).join('');
+  recalcImpact();
+}
+
+window.updateImpact = function(el) {
+  const i = +el.dataset.row, col = el.dataset.col;
+  impactData[i][col] = (col === 'delay' || col === 'comment') ? el.value : (+el.value || 0);
+  recalcImpact();
+  scheduleSave();
+  // Flash row to confirm edit
+  const row = document.getElementById('imp-row-' + i);
+  if (row) {
+    row.classList.remove('flash-saved');
+    void row.offsetWidth;
+    row.classList.add('flash-saved');
+    setTimeout(() => row.classList.remove('flash-saved'), 700);
+  }
+};
+
+function fmt(n) {
+  if (n >= 1000) return '$' + (n/1000).toFixed(1) + 'M';
+  return '$' + n + 'K';
+}
+
+function recalcImpact() {
+  const totTransit = impactData.reduce((a,r) => a+(r.transit||0),0);
+  const totRevenue = impactData.reduce((a,r) => a+(r.revenue||0),0);
+  const avgFreight = (impactData.reduce((a,r) => a+(r.freight||0),0)/impactData.length).toFixed(1);
+  const avgFert    = (impactData.reduce((a,r) => a+(r.fert||0),   0)/impactData.length).toFixed(1);
+
+  document.getElementById('f-transit').textContent = fmt(totTransit);
+  document.getElementById('f-revenue').textContent = fmt(totRevenue);
+  document.getElementById('f-freight').textContent = '+'+avgFreight+'%';
+  document.getElementById('f-fert').textContent    = '+'+avgFert+'%';
+
+  document.getElementById('kpi-transit').textContent = fmt(totTransit);
+  document.getElementById('kpi-revenue').textContent = fmt(totRevenue);
+  document.getElementById('kpi-fuel').textContent    = '+'+avgFreight+'%';
+
+  document.getElementById('tot-transit').textContent = fmt(totTransit);
+  document.getElementById('tot-revenue').textContent = '$'+totRevenue+'K';
+  document.getElementById('tot-freight').textContent = '+'+avgFreight+'%';
+  document.getElementById('tot-fert').textContent    = '+'+avgFert+'%';
+}
+
+/* ─── WARN ON UNLOAD IF UNSAVED ─── */
+window.addEventListener('beforeunload', e => {
+  if (unsavedChanges) {
+    e.preventDefault();
+    e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+  }
+});
+
+/* ─── INIT ─── */
+loadFromStorage();
+
+// Sync week selector
+const weekSel = document.getElementById('week-sel');
+if (weekSel && meta.week) {
+  weekSel.value = meta.week;
+}
+
+renderHeat();
+buildImpactTable();
+recalcScore();
+updateLastSavedUI();
+
+// Set initial save status
+setSaveStatus(meta.lastSaved ? 'saved' : 'unsaved', meta.lastSaved ? 'ALL DATA SAVED' : 'NO SAVES YET');
+
+/* ─── Animate main arc on load ─── */
+setTimeout(() => {
+  const s = +document.getElementById('score-num').textContent || 42;
+  document.getElementById('main-arc').style.strokeDashoffset = 283*(1-s/100);
+  document.getElementById('needle').style.transform = `rotate(${(s/100)*180-90}deg)`;
+}, 300);
+</script>
+</body>
+</html>
